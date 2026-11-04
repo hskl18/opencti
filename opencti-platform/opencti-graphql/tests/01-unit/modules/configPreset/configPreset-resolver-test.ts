@@ -198,6 +198,14 @@ describe('Config preset exportable types query', () => {
         items: [labelItem(otherLabel), labelItem(customLabel)],
         itemsPageInfo: onePage(2),
       },
+      {
+        key: 'connectors',
+        label: 'Connectors',
+        description: 'Managed connectors and their parameters, without their secrets',
+        group: { key: 'integrations', label: 'Integrations' },
+        items: [{ key: 'mitre', label: 'MITRE', translatable: false, dependsOn: [], isDefault: false }],
+        itemsPageInfo: onePage(1),
+      },
     ]);
   });
 
@@ -238,7 +246,7 @@ describe('Config preset exportable types query', () => {
     const types = result.data?.configPresetExportableTypes as { key: string; lockedByEnterpriseEdition: boolean; items: unknown[]; itemsPageInfo: unknown }[];
     expect(types.map((type) => [type.key, type.lockedByEnterpriseEdition])).toEqual([
       ['platform', false], ['branding', false], ['messages', false], ['whitemark', true], ['hiddenEntityTypes', false],
-      ['markings', false], ['roles', false], ['groups', false], ['policies', false], ['labels', false],
+      ['markings', false], ['roles', false], ['groups', false], ['policies', false], ['labels', false], ['connectors', true],
     ]);
     expect(types.find((type) => type.key === 'whitemark')).toMatchObject({ lockedByEnterpriseEdition: true, items: [], itemsPageInfo: { hasNextPage: false, globalCount: 0 } });
     enterpriseEdition.enabled = true;
@@ -281,6 +289,7 @@ describe('Config preset exportable types query', () => {
       ['groups', 'securityAccess'],
       ['policies', 'securityAccess'],
       ['labels', 'taxonomy'],
+      ['connectors', 'integrations'],
     ]);
     expect(types[0].items).toEqual([{ key: 'entity-id', label: 'User data label', translatable: false, dependsOn: [], isDefault: false, isEnabled: null }]);
     expect(types[0].itemsPageInfo.globalCount).toBe(25);
