@@ -33,6 +33,8 @@ export interface ConnectorImportCredential {
   description: string;
   required: boolean;
   stored: boolean;
+  secret: boolean;
+  type: string;
 }
 
 export type ConnectorImportCode = 'invalid' | 'not_available' | 'no_manager' | 'not_managed' | 'exists' | 'name_conflict' | 'credentials_required' | 'no_ingestion_group' | 'service_account_missing' | 'unchanged';
@@ -121,13 +123,28 @@ export const importConfigPresetConnector = async (
   const secretKeys = connectorSecretKeys(configSchema);
   const currentKeys = (target?.manager_contract_configuration ?? []).map(({ key }) => key);
 
-  const connectorCredentials: ConnectorImportCredential[] = secretKeys
-    .filter((key) => configSchema.required.includes(key) || bundleConnector.required_at_import.includes(key))
-    .map((key) => ({ key, description: configSchema.properties[key]?.description ?? '', required: configSchema.required.includes(key), stored: currentKeys.includes(key) }));
+  const bundleKeys = bundleConnector.manager_contract_configuration.filter(({ value }) => value !== '').map(({ key }) => key);
+  const hasDefault = (key: string) => configSchema.properties[key]?.default !== undefined && configSchema.properties[key]?.default !== null;
+  const missingParameterKeys = configSchema.required
+    .filter((key) => key !== 'CONNECTOR_ID' && configSchema.properties[key] && !secretKeys.includes(key) && !bundleKeys.includes(key) && !hasDefault(key));
+  const toCredential = (key: string, secret: boolean, required: boolean): ConnectorImportCredential => ({
+    key,
+    description: configSchema.properties[key]?.description ?? '',
+    required,
+    stored: currentKeys.includes(key),
+    secret,
+    type: configSchema.properties[key]?.type ?? 'string',
+  });
+  const connectorCredentials: ConnectorImportCredential[] = [
+    ...secretKeys
+      .filter((key) => configSchema.required.includes(key) || bundleConnector.required_at_import.includes(key))
+      .map((key) => toCredential(key, true, configSchema.required.includes(key))),
+    ...missingParameterKeys.map((key) => toCredential(key, false, true)),
+  ];
   const given = connectorCredentials.filter(({ key }) => (credentials[key] ?? '') !== '');
   const missing = connectorCredentials.filter(({ key, required, stored }) => required && !stored && !given.some((credential) => credential.key === key));
   if (missing.length > 0) {
-    return refused('credentials_required', `Credentials to provide: ${missing.map(({ key }) => key).join(', ')}`, !!existing, bundleConnector, connectorCredentials);
+    return refused('credentials_required', `Configuration to provide: ${missing.map(({ key }) => key).join(', ')}`, !!existing, bundleConnector, connectorCredentials);
   }
   if (!target && serviceAccountId && !(await storeLoadById(context, user, serviceAccountId, ENTITY_TYPE_USER))) {
     return refused('service_account_missing', 'Service account not found', !!existing, bundleConnector, connectorCredentials);
@@ -136,10 +153,11 @@ export const importConfigPresetConnector = async (
     return refused('no_ingestion_group', NO_INGESTION_GROUP_REASON, !!existing, bundleConnector, connectorCredentials);
   }
   const parameters = bundleConnector.manager_contract_configuration.filter(({ key }) => configSchema.properties[key] && !secretKeys.includes(key));
-  const keptSecrets = (target?.manager_contract_configuration ?? [])
-    .filter(({ key, value, encrypted }) => !encrypted && value && secretKeys.includes(key) && !given.some((credential) => credential.key === key))
+  const isKept = (key: string) => (secretKeys.includes(key) || missingParameterKeys.includes(key)) && !given.some((credential) => credential.key === key);
+  const keptValues = (target?.manager_contract_configuration ?? [])
+    .filter(({ key, value, encrypted }) => !encrypted && value && isKept(key))
     .map(({ key, value }) => ({ key, value: value as string }));
-  const input = [...parameters, ...given.map(({ key }) => ({ key, value: credentials[key] })), ...keptSecrets];
+  const input = [...parameters, ...given.map(({ key }) => ({ key, value: credentials[key] })), ...keptValues];
   const { confidence_level: confidence } = bundleConnector;
   const connectorUser = target && confidence !== null && confidence !== undefined
     ? await storeLoadById<BasicStoreEntityUser>(context, user, target.connector_user_id, ENTITY_TYPE_USER)

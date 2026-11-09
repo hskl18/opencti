@@ -17926,6 +17926,8 @@ type ConfigPresetImportCredential {
   description: String!
   required: Boolean!
   stored: Boolean!
+  secret: Boolean!
+  type: String!
 }
 
 type ConfigPresetImportItem {

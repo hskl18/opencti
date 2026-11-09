@@ -100,8 +100,8 @@ describe('importConfigPresetConnector credentials', () => {
     expect(result).toMatchObject({
       status: 'failed',
       code: 'credentials_required',
-      reason: 'Credentials to provide: MITRE_API_KEY',
-      credentials: [{ key: 'MITRE_API_KEY', description: 'The key of the MITRE API', required: true }],
+      reason: 'Configuration to provide: MITRE_API_KEY',
+      credentials: [{ key: 'MITRE_API_KEY', description: 'The key of the MITRE API', required: true, secret: true, type: 'string' }],
     });
     expectNothingWritten();
   });
@@ -138,6 +138,58 @@ describe('importConfigPresetConnector credentials', () => {
     vi.mocked(userAlreadyExists).mockImplementation(async (_ctx: unknown, name: string) => name === '[C] MITRE');
     await importConfigPresetConnector(context, user, connectorConfiguration(), { ...overwrite, credentials: { MITRE_API_KEY: 'key' } });
     expect(managedConnectorAdd).toHaveBeenCalledWith(context, user, expect.objectContaining({ user_id: '[C] MITRE (1)' }));
+  });
+});
+
+describe('importConfigPresetConnector required fields', () => {
+  const withScore = {
+    ...contract,
+    config_schema: {
+      ...contract.config_schema,
+      properties: {
+        ...contract.config_schema.properties,
+        MITRE_SCORE: { type: 'integer', description: 'Minimum score' },
+        MITRE_LIMIT: { type: 'integer', default: 500 },
+      },
+      required: ['MITRE_API_KEY', 'MITRE_SCORE', 'MITRE_LIMIT'],
+    },
+  };
+  beforeEach(() => vi.mocked(findLatestCompatibleCatalogContractByImageName).mockResolvedValue(withScore as never));
+
+  it('asks for a required field the bundle leaves empty, next to the secrets, and never for one with a default', async () => {
+    const result = await importConfigPresetConnector(context, user, connectorConfiguration(), { ...overwrite, credentials: { MITRE_API_KEY: 'key' } });
+    expect(result).toMatchObject({ status: 'failed', code: 'credentials_required', reason: 'Configuration to provide: MITRE_SCORE' });
+    expect(result.credentials).toEqual([
+      { key: 'MITRE_API_KEY', description: 'The key of the MITRE API', required: true, stored: false, secret: true, type: 'string' },
+      { key: 'MITRE_SCORE', description: 'Minimum score', required: true, stored: false, secret: false, type: 'integer' },
+    ]);
+    expectNothingWritten();
+  });
+
+  it('creates the connector with the required field given', async () => {
+    const result = await importConfigPresetConnector(context, user, connectorConfiguration(), { ...overwrite, credentials: { MITRE_API_KEY: 'key', MITRE_SCORE: '90' } });
+    expect(result).toMatchObject({ status: 'created' });
+    expect(vi.mocked(managedConnectorAdd).mock.calls[0][2].manager_contract_configuration)
+      .toEqual([{ key: 'MITRE_INTERVAL', value: '7' }, { key: 'MITRE_API_KEY', value: 'key' }, { key: 'MITRE_SCORE', value: '90' }]);
+  });
+
+  it('does not ask for a required field the bundle carries', async () => {
+    const configuration = connectorConfiguration({ manager_contract_configuration: [{ key: 'MITRE_INTERVAL', value: '7' }, { key: 'MITRE_SCORE', value: '75' }] });
+    const result = await importConfigPresetConnector(context, user, configuration, { ...overwrite, credentials: { MITRE_API_KEY: 'key' } });
+    expect(result).toMatchObject({ status: 'created' });
+    expect(result.credentials?.map(({ key }) => key)).toEqual(['MITRE_API_KEY']);
+  });
+
+  it('keeps on overwrite the value the connector already has for a required field the bundle leaves empty', async () => {
+    withConnectors([{
+      ...mitreConnector,
+      manager_contract: withScore,
+      manager_contract_configuration: [...mitreConnector.manager_contract_configuration, { key: 'MITRE_SCORE', value: '80' }],
+    }]);
+    const result = await importConfigPresetConnector(context, user, connectorConfiguration({ manager_contract_configuration: [{ key: 'MITRE_INTERVAL', value: '14' }] }), overwrite);
+    expect(result).toMatchObject({ status: 'overwritten', credentials: expect.arrayContaining([expect.objectContaining({ key: 'MITRE_SCORE', stored: true })]) });
+    expect(vi.mocked(managedConnectorEdit).mock.calls[0][2].manager_contract_configuration)
+      .toEqual([{ key: 'MITRE_INTERVAL', value: '14' }, { key: 'MITRE_SCORE', value: '80' }]);
   });
 });
 

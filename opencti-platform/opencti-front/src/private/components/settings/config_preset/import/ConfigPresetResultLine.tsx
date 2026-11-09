@@ -102,9 +102,9 @@ const translateReason = (t_i18n: Translate, reason: string) => {
   if (missingMarkings) {
     return t_i18n('Markings not found: {markings}', { values: { markings: missingMarkings } });
   }
-  const missingCredentials = reason.match(/^Credentials to provide: (.+)$/)?.[1];
+  const missingCredentials = reason.match(/^Configuration to provide: (.+)$/)?.[1];
   if (missingCredentials) {
-    return t_i18n('Credentials to provide: {keys}', { values: { keys: missingCredentials } });
+    return t_i18n('Configuration to provide: {keys}', { values: { keys: missingCredentials } });
   }
   const unavailableConnector = reason.match(/^Connector not available on this platform: (.+)$/)?.[1];
   if (unavailableConnector) {

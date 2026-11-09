@@ -117,7 +117,7 @@ const previewWithConnector = {
       previewItem('mitre', 'MITRE', {
         translatable: false,
         exists: false,
-        credentials: [{ key: 'MITRE_API_KEY', description: 'The key of the MITRE API', required: true, stored: false }],
+        credentials: [{ key: 'MITRE_API_KEY', description: 'The key of the MITRE API', required: true, stored: false, secret: true, type: 'string' }],
       }),
     ], ['OVERWRITE', 'COPY']),
   ],
@@ -1149,7 +1149,7 @@ describe('ConfigPresetImportWizard', () => {
 
     it('keep open the type whose secrets are asked, and its group, and only them', async () => {
       await openPreview(session(), withConnector, false);
-      expect(screen.getByRole('button', { name: 'Enter the credentials of MITRE' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Enter the configuration of MITRE' })).toBeInTheDocument();
       expect(screen.queryByText('Import theme')).not.toBeInTheDocument();
     });
 
@@ -1161,10 +1161,10 @@ describe('ConfigPresetImportWizard', () => {
 
     it('stay open once the secrets are entered', async () => {
       const rendered = await openPreview(session(), withConnector, false);
-      await rendered.user.click(screen.getByRole('button', { name: 'Enter the credentials of MITRE' }));
+      await rendered.user.click(screen.getByRole('button', { name: 'Enter the configuration of MITRE' }));
       await rendered.user.type(screen.getByLabelText(/MITRE_API_KEY/), 'secret-key');
       await rendered.user.click(screen.getByRole('button', { name: 'Save' }));
-      expect(await screen.findByRole('button', { name: 'Credentials' })).toBeInTheDocument();
+      expect(await screen.findByRole('button', { name: 'Configuration' })).toBeInTheDocument();
       expect(checkbox('MITRE')).toBeInTheDocument();
     });
 
@@ -1180,7 +1180,7 @@ describe('ConfigPresetImportWizard', () => {
 
   describe('credentials', () => {
     const enterCredentials = async (rendered: Rendered) => {
-      await rendered.user.click(screen.getByRole('button', { name: 'Enter the credentials of MITRE' }));
+      await rendered.user.click(screen.getByRole('button', { name: 'Enter the configuration of MITRE' }));
       await rendered.user.type(screen.getByLabelText(/MITRE_API_KEY/), 'secret-key');
       await rendered.user.click(screen.getByRole('button', { name: 'Save' }));
     };
@@ -1188,7 +1188,7 @@ describe('ConfigPresetImportWizard', () => {
 
     it('locks an item whose required secrets are not entered, as the license locks a type: it is not imported', async () => {
       await openPreview(session(), previewWithConnector);
-      expect(screen.getByText('Credentials required')).toBeInTheDocument();
+      expect(screen.getByText('Configuration required')).toBeInTheDocument();
       expect(screen.queryByRole('checkbox', { name: 'MITRE' })).toBeDisabled();
     });
 
@@ -1222,23 +1222,41 @@ describe('ConfigPresetImportWizard', () => {
     it('lets the secrets be changed once entered', async () => {
       const rendered = await openPreview(session(), previewWithConnector);
       await enterCredentials(rendered);
-      await rendered.user.click(await screen.findByRole('button', { name: 'Credentials' }));
+      await rendered.user.click(await screen.findByRole('button', { name: 'Configuration' }));
       expect(screen.getByLabelText(/MITRE_API_KEY/)).toHaveValue('secret-key');
     });
 
+    it('asks for a required field the bundle leaves empty with an input of its type, not masked', async () => {
+      const withScore = [
+        { key: 'MITRE_API_KEY', description: 'The key of the MITRE API', required: true, stored: false, secret: true, type: 'string' },
+        { key: 'MITRE_SCORE', description: 'Minimum score', required: true, stored: false, secret: false, type: 'integer' },
+      ];
+      const scorePreview = { ...previewWithConnector, types: [previewType('connectors', 'Connectors', [previewItem('mitre', 'MITRE', { translatable: false, exists: false, credentials: withScore })])] };
+      const rendered = await openPreview(session(), scorePreview);
+      await rendered.user.click(screen.getByRole('button', { name: 'Enter the configuration of MITRE' }));
+      expect(screen.getByLabelText(/MITRE_API_KEY/)).toHaveAttribute('type', 'password');
+      expect(screen.getByLabelText(/MITRE_SCORE/)).toHaveAttribute('type', 'number');
+      await rendered.user.type(screen.getByLabelText(/MITRE_API_KEY/), 'secret-key');
+      expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+      await rendered.user.type(screen.getByLabelText(/MITRE_SCORE/), '90');
+      await rendered.user.click(screen.getByRole('button', { name: 'Save' }));
+      await waitFor(() => expect(dryRuns(rendered).at(-1)!.request.variables.credentials)
+        .toEqual([{ type: 'connectors', key: 'mitre', values: [{ key: 'MITRE_API_KEY', secret: 'secret-key' }, { key: 'MITRE_SCORE', secret: '90' }] }]));
+    });
+
     it('asks again for a secret the platform stores when the connector is added as a copy, and keeps the choice on the row', async () => {
-      const storedSecret = [{ key: 'MITRE_API_KEY', description: 'The key of the MITRE API', required: true, stored: true }];
+      const storedSecret = [{ key: 'MITRE_API_KEY', description: 'The key of the MITRE API', required: true, stored: true, secret: true, type: 'string' }];
       const existingConnector = {
         ...previewWithConnector,
         types: [previewType('connectors', 'Connectors', [previewItem('mitre', 'MITRE', { translatable: false, conflict: true, credentials: storedSecret })], ['OVERWRITE', 'COPY'])],
       };
       const rendered = await openPreview(session(), existingConnector);
       expect(checkbox('MITRE')).toHaveAttribute('data-state', 'checked');
-      expect(screen.queryByText('Credentials required')).not.toBeInTheDocument();
+      expect(screen.queryByText('Configuration required')).not.toBeInTheDocument();
       const modeSelect = () => screen.getByRole('combobox', { name: 'MITRE: When it already exists' });
       await rendered.user.click(modeSelect());
       await rendered.user.click(await screen.findByRole('option', { name: 'Add as a copy' }));
-      expect(await screen.findByText('Credentials required')).toBeInTheDocument();
+      expect(await screen.findByText('Configuration required')).toBeInTheDocument();
       expect(modeSelect()).toHaveTextContent('Add as a copy');
     });
   });

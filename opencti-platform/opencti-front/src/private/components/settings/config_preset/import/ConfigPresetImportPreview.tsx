@@ -83,6 +83,8 @@ const configPresetImportPreviewQuery = graphql`
             description
             required
             stored
+            secret
+            type
           }
           dependsOn {
             type
@@ -529,7 +531,7 @@ const ConfigPresetImportPreview: FunctionComponent<ConfigPresetImportPreviewProp
                     )}
                     {hasCredentials && (
                       <Button variant="secondary" size="small" disabled={isStarting} onClick={() => setCredentialsItem({ typeKey: type.key, item })}>
-                        {t_i18n('Credentials')}
+                        {t_i18n('Configuration')}
                       </Button>
                     )}
                     {result && isResultShown(result, hasChoice) && <ConfigPresetResultLine status={result.status} reason={result.reason} code={result.code} />}

@@ -70,7 +70,7 @@ describe('ConfigPresetResultLine', () => {
     ['You have not defined a default group for ingestion users', 'You have not defined a default group for ingestion users'],
     ['Service account not found', 'Service account not found'],
     ['The confidence level of the service account is not changed', 'The confidence level of the service account is not changed'],
-    ['Credentials to provide: MITRE_API_KEY', 'Credentials to provide: MITRE_API_KEY'],
+    ['Configuration to provide: MITRE_API_KEY', 'Configuration to provide: MITRE_API_KEY'],
     ['Connector not available on this platform: opencti/connector-mitre', 'Connector not available on this platform: opencti/connector-mitre'],
   ])('translates the reason %s', (reason, text) => {
     testRender(<ConfigPresetResultLine label="Theme" status="SKIPPED" reason={reason} />);

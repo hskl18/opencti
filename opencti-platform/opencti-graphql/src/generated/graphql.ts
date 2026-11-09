@@ -4672,7 +4672,9 @@ export type ConfigPresetImportCredential = {
   description: Scalars['String']['output'];
   key: Scalars['String']['output'];
   required: Scalars['Boolean']['output'];
+  secret: Scalars['Boolean']['output'];
   stored: Scalars['Boolean']['output'];
+  type: Scalars['String']['output'];
 };
 
 export type ConfigPresetImportField = {
@@ -45165,7 +45167,9 @@ export type ConfigPresetImportCredentialResolvers<ContextType = any, ParentType 
   description?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
   key?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
   required?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType>;
+  secret?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType>;
   stored?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType>;
+  type?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
 }>;
 
 export type ConfigPresetImportFieldResolvers<ContextType = any, ParentType extends ResolversParentTypes['ConfigPresetImportField'] = ResolversParentTypes['ConfigPresetImportField']> = ResolversObject<{

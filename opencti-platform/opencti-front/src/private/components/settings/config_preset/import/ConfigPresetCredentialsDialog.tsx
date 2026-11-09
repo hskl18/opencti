@@ -10,6 +10,8 @@ export interface ConfigPresetCredential {
   readonly key: string;
   readonly description: string;
   readonly required: boolean;
+  readonly secret: boolean;
+  readonly type: string;
 }
 
 interface ConfigPresetCredentialsDialogProps {
@@ -21,7 +23,14 @@ interface ConfigPresetCredentialsDialogProps {
   onSubmit: (values: Record<string, string>) => void;
 }
 
-// The secrets are held in memory and sent with each import, never saved
+const inputType = (secret: boolean, type: string) => {
+  if (secret) {
+    return 'password';
+  }
+  return type === 'integer' || type === 'number' ? 'number' : 'text';
+};
+
+// The values are held in memory and sent with each import, never saved
 const ConfigPresetCredentialsDialog: FunctionComponent<ConfigPresetCredentialsDialogProps> = ({ open, itemLabel, credentials, values, onClose, onSubmit }) => {
   const { t_i18n } = useFormatter();
   const theme = useTheme<Theme>();
@@ -33,13 +42,13 @@ const ConfigPresetCredentialsDialog: FunctionComponent<ConfigPresetCredentialsDi
   }, [open]);
   const isComplete = credentials.every(({ key, required }) => !required || (draft[key] ?? '') !== '');
   return (
-    <Dialog open={open} size="small" title={t_i18n('Credentials of {name}', { values: { name: itemLabel } })} onClose={onClose}>
-      <Text variant="content-base">{t_i18n('The bundle never contains the credentials: enter them to import this item.')}</Text>
+    <Dialog open={open} size="small" title={t_i18n('Configuration of {name}', { values: { name: itemLabel } })} onClose={onClose}>
+      <Text variant="content-base">{t_i18n('The bundle never contains the credentials, and may leave required fields empty: enter them to import this item.')}</Text>
       <div style={{ display: 'flex', flexDirection: 'column', gap: theme.spacing(2), marginTop: theme.spacing(2) }}>
-        {credentials.map(({ key, description, required }) => (
+        {credentials.map(({ key, description, required, secret, type }) => (
           <Input
             key={key}
-            type="password"
+            type={inputType(secret, type)}
             autoComplete="off"
             label={key}
             required={required}

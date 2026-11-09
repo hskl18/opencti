@@ -21,11 +21,11 @@ const ConfigPresetCredentialsItemRow: FunctionComponent<ConfigPresetCredentialsI
         <Button
           variant="secondary"
           size="small"
-          aria-label={t_i18n('Enter the credentials of {name}', { values: { name: label } })}
-          title={t_i18n('Enter the credentials to import this item')}
+          aria-label={t_i18n('Enter the configuration of {name}', { values: { name: label } })}
+          title={t_i18n('Enter the configuration needed to import this item')}
           onClick={onOpen}
         >
-          {t_i18n('Credentials required')}
+          {t_i18n('Configuration required')}
         </Button>
         {actions}
       </div>

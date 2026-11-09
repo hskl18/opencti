@@ -62,6 +62,8 @@ type ConfigPresetImportCredential {
     description: String!
     required: Boolean!
     stored: Boolean!
+    secret: Boolean!
+    type: String!
 }
 
 # An item of an uploaded bundle: type is the bare family id, key the bundle id (the pair the results of the import carry).

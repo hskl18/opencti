@@ -55,6 +55,8 @@ export interface ConfigPresetImportCredential {
   description: string;
   required: boolean;
   stored: boolean;
+  secret: boolean;
+  type: string;
 }
 
 export type ConfigPresetImportCredentials = Map<string, Record<string, string>>;
