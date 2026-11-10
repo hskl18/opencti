@@ -12,6 +12,7 @@ import { groupsFamily } from './registry/groups-configPreset-registry';
 import { policiesFamily } from './registry/policies-configPreset-registry';
 import { labelsFamily } from './registry/labels-configPreset-registry';
 import { connectorsFamily } from './registry/connectors-configPreset-registry';
+import { csvFeedsFamily, jsonFeedsFamily, rssFeedsFamily, taxiiFeedsFamily } from './registry/ingestion-configPreset-registry';
 import { isEnterpriseEditionUpToDate } from '../../enterprise-edition/ee';
 
 export { BRANDING_FAMILY_ID } from './registry/common-configPreset-registry';
@@ -31,6 +32,10 @@ export const CONFIG_PRESET_FAMILIES: ConfigPresetFamilyDefinition[] = [
   policiesFamily,
   labelsFamily,
   connectorsFamily,
+  rssFeedsFamily,
+  csvFeedsFamily,
+  jsonFeedsFamily,
+  taxiiFeedsFamily,
 ];
 
 // How the result of an item is shown next to its family: the name of its type, its place in the registry and its group.

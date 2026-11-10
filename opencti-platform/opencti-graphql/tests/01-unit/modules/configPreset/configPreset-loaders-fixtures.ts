@@ -7,6 +7,7 @@ import { ALL_GROUPS, GROUP_ALLOWED_MARKINGS, GROUP_ROLE_RELATIONS } from './conf
 import { ALL_MARKINGS } from './configPreset-markings-fixtures';
 import { ALL_LABELS } from './configPreset-labels-fixtures';
 import { ALL_CONNECTORS } from './configPreset-connectors-fixtures';
+import { ALL_RSS_FEEDS, ALL_TAXII_FEEDS } from './configPreset-feeds-fixtures';
 
 interface ListingArgs {
   search?: string | null;
@@ -21,6 +22,10 @@ const FIXTURE_ENTITIES: Record<string, { id: string; name?: string; definition?:
   'Marking-Definition': ALL_MARKINGS,
   Label: ALL_LABELS,
   Connector: ALL_CONNECTORS,
+  IngestionRss: ALL_RSS_FEEDS,
+  IngestionCsv: [],
+  IngestionJson: [],
+  IngestionTaxii: ALL_TAXII_FEEDS,
 };
 const labelOf = (entity: { name?: string; definition?: string; value?: string }) => entity.name ?? entity.definition ?? entity.value ?? '';
 
