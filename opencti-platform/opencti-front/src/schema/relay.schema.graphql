@@ -2444,6 +2444,19 @@ input ConfigPresetItemServiceAccountInput {
   user_id: ID!
 }
 
+type ConfigPresetPartialImportOutput {
+  counts: ConfigPresetImportCounts!
+  results: [ConfigPresetImportResult!]!
+}
+
+type ConfigPresetPartialImportPreview {
+  bundle_name: String
+  default_mode: ConfigImportMode!
+  generated_at: String!
+  openCTI_version: String!
+  type: ConfigPresetImportType
+}
+
 input ConfigPresetSelectionInput {
   excluded_items: [ID!]
   item_modes: [ConfigPresetItemModeInput!]
@@ -3431,6 +3444,7 @@ type CustomFieldValue {
   date_value: DateTime
   field_id: ID!
   field_name: String!
+  float_value: Float
   int_value: Int
   select_value: String
   select_values: [String!]
@@ -8254,6 +8268,7 @@ input LocalAuthConfigInput {
   local_auth_lockout_final_action: LocalAuthLockoutFinalAction
   local_auth_lockout_max_attempts: Int
   local_auth_lockout_window: Int
+  password_policy_history_count: Int
   password_policy_max_length: Int
   password_policy_min_length: Int
   password_policy_min_lowercase: Int
@@ -9313,6 +9328,8 @@ type Mutation {
   configPresetImportSessionClear(delete_file: Boolean): Boolean!
   configPresetImportSessionSave(file_id: ID!, revision: Int!, selections: [ConfigPresetSelectionInput!]!): ConfigPresetImportSession!
   configPresetImportUpload(file: Upload!): File!
+  configPresetPartialImport(file: Upload!, item_modes: [ConfigPresetItemModeInput!], items: [ID!]!, type: ID!): ConfigPresetPartialImportOutput!
+  configPresetPartialImportPreview(file: Upload!, type: ID!): ConfigPresetPartialImportPreview!
   connectorJWT: String!
   connectorMigrateToManaged(input: MigrateConnectorToManagedInput!): ManagedConnector!
   contactUsXtmHub(message: String!): Success!
@@ -11822,6 +11839,7 @@ type PublicProvider {
 type PublicSettings implements IntlSettings & ThemeSettings {
   id: ID!
   metrics_definition: [MetricDefinition!]
+  password_policy_history_count: Int
   password_policy_max_length: Int
   password_policy_min_length: Int
   password_policy_min_lowercase: Int
@@ -12338,6 +12356,17 @@ type Query {
   threatActors(after: ID, filters: FilterGroup, first: Int, orderBy: ThreatActorsOrdering, orderMode: OrderingMode, search: String, toStix: Boolean): ThreatActorConnection
   threatActorsGroup(after: ID, filters: FilterGroup, first: Int, orderBy: ThreatActorsOrdering, orderMode: OrderingMode, search: String, toStix: Boolean): ThreatActorGroupConnection
   threatActorsIndividuals(after: ID, filters: FilterGroup, first: Int, orderBy: ThreatActorsIndividualOrdering, orderMode: OrderingMode, search: String, toStix: Boolean): ThreatActorIndividualConnection
+
+  """
+  Keys of the fields a time series widget of the perspective can be broken down by, for the types its dataset is
+  restricted to (at most 1,000, duplicates ignored), as the widget editor lists them. Without types, the ones the
+  breakdown queries default to: Stix-Core-Object, stix-relationship. Each field listed is accepted by the breakdown
+  query of the perspective for these types. The type itself (entity_type, relationship_type), which these queries
+  accept whatever the types, is only listed when it makes several series: several types, an abstract type, or none.
+  The relationships perspective lists no field when a type is not a relationship, as its breakdown refuses such a
+  dataset. The audits perspective lists the fields of the logs whatever the types.
+  """
+  timeSeriesBreakdownFields(perspective: WidgetPerspective!, types: [String!]): [String!]!
   tool(id: String): Tool
   tools(after: ID, filters: FilterGroup, first: Int, orderBy: ToolsOrdering, orderMode: OrderingMode, search: String, toStix: Boolean): ToolConnection
   triggerActivity(id: String!): Trigger
@@ -13803,6 +13832,7 @@ type Settings implements BasicObject & InternalObject & IntlSettings & ThemeSett
   metrics_definition: [MetricDefinition!]
   otp_mandatory: Boolean
   parent_types: [String!]!
+  password_policy_history_count: Int
   password_policy_max_length: Int
   password_policy_min_length: Int
   password_policy_min_lowercase: Int
