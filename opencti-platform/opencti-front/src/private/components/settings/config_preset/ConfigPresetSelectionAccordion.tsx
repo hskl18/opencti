@@ -135,6 +135,9 @@ interface ConfigPresetSelectionAccordionProps<T extends ConfigPresetAccordionTyp
   renderTypeActions?: (type: T) => ReactNode;
   // Types with several items start expanded (default false)
   expandTypes?: boolean;
+  // The open groups, when the parent keeps them (the export drawer unmounts the accordion for its sub-view); the accordion keeps its own otherwise
+  expandedGroupKeys?: readonly string[];
+  onExpandedGroupKeysChange?: (keys: readonly string[]) => void;
   // The tooltip of a type that needs the Enterprise Edition the platform does not have yet, which opens the license dialog
   lockedTitle?: string;
 }
@@ -150,12 +153,16 @@ const ConfigPresetSelectionAccordion = <T extends ConfigPresetAccordionType>({
   renderItem,
   renderTypeActions,
   expandTypes = false,
+  expandedGroupKeys: controlledGroupKeys,
+  onExpandedGroupKeysChange,
   lockedTitle,
 }: ConfigPresetSelectionAccordionProps<T>) => {
   const { t_i18n } = useFormatter();
   const isLocked = (type: T) => !!type.lockedByEnterpriseEdition;
-  // Groups start expanded, types with several items collapsed
-  const [collapsedGroupKeys, setCollapsedGroupKeys] = useState<readonly string[]>([]);
+  // Groups start collapsed, and so do the types with several items unless expandTypes is set (they show once their group is opened)
+  const [ownGroupKeys, setOwnGroupKeys] = useState<readonly string[]>([]);
+  const expandedGroupKeys = controlledGroupKeys ?? ownGroupKeys;
+  const setExpandedGroupKeys = onExpandedGroupKeysChange ?? setOwnGroupKeys;
   const [toggledTypeKeys, setToggledTypeKeys] = useState<readonly string[]>([]);
   const isExpanded = (type: T) => toggledTypeKeys.includes(type.key) !== expandTypes;
   const typeLabel = (type: T) => `${t_i18n(type.label)} (${countConfigPresetCheckedItems([type], selection, forced)}/${type.itemsPageInfo.globalCount})`;
@@ -172,8 +179,8 @@ const ConfigPresetSelectionAccordion = <T extends ConfigPresetAccordionType>({
             checked={getConfigPresetCheckboxState(group.types, selection, forced)}
             disabled={disabled || group.types.every((type) => isLocked(type) || isEmpty(type))}
             onCheckedChange={(checked) => onSelectionChange(toggleConfigPresetTypes(selection, group.types, checked))}
-            expanded={!collapsedGroupKeys.includes(group.key)}
-            onToggleExpanded={() => setCollapsedGroupKeys((current) => toggleKey(current, group.key))}
+            expanded={expandedGroupKeys.includes(group.key)}
+            onToggleExpanded={() => setExpandedGroupKeys(toggleKey(expandedGroupKeys, group.key))}
           >
             {group.types.map((type) => {
               // Nothing of the type is listed, checked or counted until the platform has the license

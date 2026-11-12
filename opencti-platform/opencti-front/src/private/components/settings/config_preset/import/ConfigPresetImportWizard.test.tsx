@@ -4,6 +4,7 @@ import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { MockPayloadGenerator } from 'relay-test-utils';
 import testRender, { createMockUserContext } from '../../../../../utils/tests/test-render';
 import ConfigPresetImportWizard from './ConfigPresetImportWizard';
+import { expandConfigPresetGroups } from '../../../../../utils/tests/config-preset-test-utils';
 
 // The Enterprise Edition of the platform, which can change while the wizard is open (a license activated from it)
 const enterpriseEdition = vi.hoisted(() => {
@@ -168,6 +169,7 @@ const openPreview = async (currentSession = session(), data: unknown = preview) 
   const rendered = await renderWizard(currentSession);
   await resolve(rendered, 'ConfigPresetImportPreviewQuery', { Query: () => ({ configPresetImportPreview: data }) });
   await screen.findByRole('button', { name: 'Apply' });
+  expandConfigPresetGroups();
   return rendered;
 };
 const renderPreview = async (currentSession = session(), results: unknown[] = [], data: unknown = preview) => {
@@ -976,6 +978,7 @@ describe('ConfigPresetImportWizard', () => {
       await resolve(rendered, 'ConfigPresetImportWizardQuery', { Query: () => ({ configPresetImportSession: saved }) });
       await resolve(rendered, 'ConfigPresetImportPreviewQuery', { Query: () => ({ configPresetImportPreview: preview }) });
       expect(await screen.findByRole('button', { name: 'Apply' })).toBeInTheDocument();
+      expandConfigPresetGroups();
       await resolveSimulation(rendered);
       await waitFor(() => expect(screen.getByRole('button', { name: 'Apply' })).toBeEnabled());
       expect(checkbox('Messages (1/1)')).toHaveAttribute('data-state', 'checked');
@@ -1023,7 +1026,8 @@ describe('ConfigPresetImportWizard', () => {
       expect(within(screen.getByTestId('config-preset-import-item-branding-theme--1')).queryByText(/Created|Overwritten|Skipped|Failed/)).not.toBeInTheDocument();
       const platform = screen.getByTestId('config-preset-import-item-platform-platform');
       expect(within(platform).getByText('Failed')).toBeInTheDocument();
-      expect(within(platform).getByText('Default theme Import theme could not be imported')).toBeInTheDocument();
+      // Under the label of the row, after what the item is
+      expect(within(platform).getByText(/Default theme Import theme could not be imported/)).toBeInTheDocument();
       // Not selected, not shown
       expect(within(screen.getByTestId('config-preset-import-item-messages-banner')).queryByText('Overwritten')).not.toBeInTheDocument();
     });
@@ -1214,7 +1218,8 @@ describe('ConfigPresetImportWizard', () => {
       await resolveSimulation(rendered, [{ type: 'branding', key: 'theme--2', status: 'CREATED', reason: 'Added as "Existing theme (1)"' }]);
       const row = screen.getByTestId('config-preset-import-item-branding-theme--2');
       expect(await within(row).findByText('Added as "Existing theme (1)"')).toBeInTheDocument();
-      expect(within(row).getByText('Created')).toBeInTheDocument();
+      // The reason says how it is created: no tag for a creation
+      expect(within(row).queryByText('Created')).not.toBeInTheDocument();
     });
 
     it('stays usable while the expected results are computed', async () => {
